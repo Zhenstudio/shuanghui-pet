@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>霜绘 · Shuanghui</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f1fa;color:#392944;font:16px/1.55 system-ui,sans-serif;min-height:100svh;display:grid;place-items:center}
+main{text-align:center;width:min(96%,580px);padding:32px 12px}
+h1{font-size:32px;letter-spacing:.1em;margin:0}
+small{color:#71588d;font-size:13px;letter-spacing:.2em}
+#stage{display:grid;place-items:center;min-height:330px;background:radial-gradient(ellipse closest-side,#fff 40%,transparent)}
+#pet{width:min(70vw,288px);aspect-ratio:192/208;background:url(spritesheet.png) 0 0/800% 1100% no-repeat}
+nav{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+button{background:#fff;color:inherit;border:1px solid #ddd4ea;padding:10px 0;border-radius:12px;cursor:pointer;font:inherit;font-size:15px}
+button:hover{border-color:#8e6cb0}
+button[aria-pressed=true]{color:white;background:#68498a;border-color:#68498a}
+button:focus-visible{outline:3px solid #a877cf;outline-offset:2px}
+p{font-size:14px;color:#6e5d7d}
+footer button{padding:5px 20px;font-size:14px}
+@media(max-width:430px){nav{grid-template-columns:repeat(3,1fr)}}
+</style>
+<main>
+<small>SHUANGHUI</small>
+<h1>霜绘</h1>
+<div id="stage"><div id="pet" role="img" aria-label="银发紫眸的白龙绘师"></div></div>
+<nav aria-label="切换动作"></nav>
+<p id="tip">选择动作，或点击「注视」让霜绘看向指针。</p>
+<footer><button id="pause">暂停</button></footer>
+</main>
+<script>
+const pet = document.querySelector('#pet')
+const pause = document.querySelector('#pause')
+const tip = document.querySelector('#tip')
+const labels = ['待机','向右跑','向左跑','招手','庆祝','失落','等待','构思','完稿','注视']
+const times = [
+  [280,110,110,140,140,320],
+  [120,120,120,120,120,120,120,220],
+  [120,120,120,120,120,120,120,220],
+  [140,140,140,280], [140,140,140,140,280],
+  [140,140,140,140,140,140,140,240],
+  [150,150,150,150,150,260], [120,120,120,120,120,220],
+  [150,150,150,150,150,280]
+]
+let row = 0, column = 0, timer, paused = matchMedia('(prefers-reduced-motion: reduce)').matches
+function draw(r,c) {
+  pet.style.backgroundPosition = (c * 100 / 7) + '% ' + (r * 10) + '%'
+}
+function play() {
+  clearTimeout(timer)
+  pause.textContent = paused ? '播放' : '暂停'
+  if (row === 9) return
+  draw(row,column)
+  if (!paused) {
+    timer = setTimeout(() => {
+      column = (column + 1) % times[row].length
+      play()
+    }, times[row][column])
+  }
+}
+function choose(index) {
+  row = index
+  column = 0
+  buttons.forEach((b,i) => b.setAttribute('aria-pressed', String(i === row)))
+  tip.textContent = row === 9 ? '在霜绘周围移动鼠标或轻触屏幕。' : '选择动作，或点击「注视」让霜绘看向指针。'
+  pause.hidden = row === 9
+  if (row === 9) draw(0,6)
+  play()
+}
+const buttons = labels.map((name,i) => {
+  const b = document.createElement('button')
+  b.textContent = name
+  b.onclick = () => choose(i)
+  document.querySelector('nav').appendChild(b)
+  return b
+})
+function look(event) {
+  if (row !== 9) return
+  const box = pet.getBoundingClientRect()
+  const x = event.clientX - box.left - box.width / 2
+  const y = event.clientY - box.top - box.height * .42
+  if (Math.hypot(x,y) < 14) return draw(0,6)
+  const i = (Math.round(Math.atan2(x,-y) * 8 / Math.PI) + 16) % 16
+  draw(9 + Math.floor(i / 8), i % 8)
+}
+document.addEventListener('pointermove',look)
+document.addEventListener('pointerdown',look)
+pause.onclick = () => { paused = !paused; play() }
+choose(0)
+</script>
+</html>
